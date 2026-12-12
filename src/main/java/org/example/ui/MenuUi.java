@@ -1,129 +1,105 @@
 package org.example.ui;
 
-import org.example.dao.UserDao;
-import org.example.model.User;
+<<<<<<< HEAD
 import java.util.Scanner;
 
 public class MenuUi {
-    private final UserDao userDao;
+    public void displayMenu() {
+        System.out.println("=== CLINIC SUPPLY & RESTOCK SYSTEM ===");
+=======
+import org.example.dao.SupplyDao;
+import org.example.model.SupplyItem;
+
+import java.util.List;
+import java.util.Scanner;
+
+public class MenuUi {
+    private final SupplyDao supplyDao;
     private final Scanner scanner;
 
-    public MenuUi(UserDao userDao, Scanner scanner) {
-        this.userDao = userDao;
-        this.scanner = scanner;
+    public MenuUi() {
+        this.supplyDao = new SupplyDao();
+        this.scanner = new Scanner(System.in);
     }
 
     public void start() {
-        boolean running = true;
-        while (running) {
-            System.out.println("\n========================================");
-            System.out.println("   CLINIC SUPPLY AND RESTOCK SYSTEM     ");
-            System.out.println("========================================");
-            System.out.println("1. Login");
-            System.out.println("2. Register");
-            System.out.println("3. Exit");
-            System.out.print("Select an option: ");
+        int choice = 0;
 
-            String choice = scanner.nextLine();
-            switch (choice) {
-                case "1":
-                    login();
-                    break;
-                case "2":
-                    register();
-                    break;
-                case "3":
-                    System.out.println("Exiting application. Goodbye!");
-                    running = false;
-                    break;
-                default:
-                    System.out.println("Invalid option. Please try again.");
+        do {
+            System.out.println("\n=== CLINIC SUPPLY & RESTOCK SYSTEM ===");
+            System.out.println("[1] Add Record");
+            System.out.println("[2] View Records");
+            System.out.println("[3] Exit System");
+            System.out.print("Enter choice: ");
+
+            if (scanner.hasNextInt()) {
+                choice = scanner.nextInt();
+                scanner.nextLine(); // Consume newline
+
+                switch (choice) {
+                    case 1:
+                        addRecordFlow();
+                        break;
+                    case 2:
+                        viewRecordsFlow();
+                        break;
+                    case 3:
+                        System.out.println("Exiting system. Goodbye!");
+                        break;
+                    default:
+                        System.out.println("Invalid choice. Please enter a number between 1 and 3.");
+                }
+            } else {
+                System.out.println("Invalid input. Please enter a valid number.");
+                scanner.next(); // Clear invalid token
             }
-        }
+
+        } while (choice != 3);
+
+        scanner.close();
     }
 
-    private void login() {
-        System.out.print("Enter username: ");
-        String username = scanner.nextLine();
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
+    private void addRecordFlow() {
+        System.out.println("\n--- Add New Supply Record ---");
+        System.out.print("Enter Item Name: ");
+        String itemName = scanner.nextLine();
 
-        User user = userDao.getUserByUsername(username);
-        if (user == null || !user.getPassword().equals(password)) {
-            System.out.println("Invalid username or password.");
-            return;
-        }
+        System.out.print("Enter Category (e.g., Medicine, PPE, Equipment): ");
+        String category = scanner.nextLine();
 
-        if ("PENDING".equalsIgnoreCase(user.getStatus())) {
-            System.out.println("Your account is currently PENDING approval by an administrator.");
-            return;
-        }
+        System.out.print("Enter Quantity: ");
+        int quantity = scanner.nextInt();
 
-        if ("REJECTED".equalsIgnoreCase(user.getStatus())) {
-            System.out.println("Your account has been REJECTED.");
-            return;
-        }
+        System.out.print("Enter Unit Price: ");
+        double price = scanner.nextDouble();
+        scanner.nextLine(); // Consume newline
 
-        System.out.println("Login successful! Welcome, " + user.getUsername() + " [" + user.getRole() + "]");
-        routeUserMenu(user);
+        SupplyItem newItem = new SupplyItem(itemName, category, quantity, price);
+        supplyDao.addRecord(newItem);
     }
 
-    private void register() {
-        System.out.print("Enter desired username: ");
-        String username = scanner.nextLine();
+    private void viewRecordsFlow() {
+        List<SupplyItem> items = supplyDao.getAllRecords();
 
-        if (userDao.getUserByUsername(username) != null) {
-            System.out.println("Username already exists. Please choose another.");
+        System.out.println("\n--- Clinic Supply Records ---");
+        if (items.isEmpty()) {
+            System.out.println("No records found in the database.");
             return;
         }
 
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
+        System.out.printf("+-----+----------------------+------------------+----------+------------+\n");
+        System.out.printf("| ID  | Item Name            | Category         | Quantity | Price      |\n");
+        System.out.printf("+-----+----------------------+------------------+----------+------------+\n");
 
-        System.out.println("Select Role:");
-        System.out.println("1. CLINIC_STAFF");
-        System.out.println("2. INVENTORY_MANAGER");
-        System.out.println("3. ADMIN");
-        System.out.print("Enter role choice (1-3): ");
-        String roleChoice = scanner.nextLine();
-
-        String role;
-        switch (roleChoice) {
-            case "1":
-                role = "CLINIC_STAFF";
-                break;
-            case "2":
-                role = "INVENTORY_MANAGER";
-                break;
-            case "3":
-                role = "ADMIN";
-                break;
-            default:
-                role = "CLINIC_STAFF";
-                System.out.println("Invalid choice. Defaulted to CLINIC_STAFF.");
+        for (SupplyItem item : items) {
+            System.out.printf("| %-3d | %-20s | %-16s | %-8d | ₱%-9.2f |\n",
+                    item.getId(),
+                    item.getItemName(),
+                    item.getCategory(),
+                    item.getQuantity(),
+                    item.getPrice());
         }
-
-        User newUser = new User(username, password, role, "PENDING");
-        boolean success = userDao.registerUser(newUser);
-
-        if (success) {
-            System.out.println("Registration successful! Account registered with status: PENDING.");
-        } else {
-            System.out.println("Registration failed due to a database error.");
-        }
-    }
-
-    private void routeUserMenu(User user) {
-        switch (user.getRole().toUpperCase()) {
-            case "ADMIN":
-                System.out.println("[Redirecting to Admin Menu...]");
-                break;
-            case "CLINIC_STAFF":
-            case "INVENTORY_MANAGER":
-                System.out.println("[Redirecting to " + user.getRole() + " Menu...]");
-                break;
-            default:
-                System.out.println("No menu routing found for role: " + user.getRole());
-        }
+        System.out.printf("+-----+----------------------+------------------+----------+------------+\n");
+>>>>>>> 22f0f489ecbc58252be95d9653cfafbdda6b0698
     }
 }
