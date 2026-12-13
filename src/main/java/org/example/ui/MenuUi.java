@@ -27,7 +27,7 @@ public class MenuUi {
             String choice = scanner.nextLine();
             switch (choice) {
                 case "1":
-                    login();
+                    new Authentication(userDao, scanner).login();
                     break;
                 case "2":
                     register();
@@ -40,32 +40,6 @@ public class MenuUi {
                     System.out.println("Invalid option. Please try again.");
             }
         }
-    }
-
-    private void login() {
-        System.out.print("Enter username: ");
-        String username = scanner.nextLine();
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
-
-        User user = userDao.getUserByUsername(username);
-        if (user == null || !user.getPassword().equals(password)) {
-            System.out.println("Invalid username or password.");
-            return;
-        }
-
-        if ("PENDING".equalsIgnoreCase(user.getStatus())) {
-            System.out.println("Your account is currently PENDING approval by an administrator.");
-            return;
-        }
-
-        if ("REJECTED".equalsIgnoreCase(user.getStatus())) {
-            System.out.println("Your account has been REJECTED.");
-            return;
-        }
-
-        System.out.println("Login successful! Welcome, " + user.getUsername() + " [" + user.getRole() + "]");
-        routeUserMenu(user);
     }
 
     private void register() {
@@ -110,16 +84,6 @@ public class MenuUi {
             System.out.println("Registration successful! Account registered with status: PENDING.");
         } else {
             System.out.println("Registration failed due to a database error.");
-        }
-    }
-
-    private void routeUserMenu(User user) {
-        if ("ADMIN".equalsIgnoreCase(user.getRole())) {
-            AdminMenu adminMenu = new AdminMenu(userDao, scanner);
-            adminMenu.showMenu();
-        } else {
-            System.out.println("[Redirecting to " + user.getRole() + " dashboard... Press Enter to logout]");
-            scanner.nextLine();
         }
     }
 }

@@ -1,5 +1,4 @@
-
-package org.example.model;
+package org.example;
 
 import org.example.dao.DatabaseInitializer;
 import org.example.dao.UserDao;
